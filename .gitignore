@@ -1,0 +1,14 @@
+# Local build artifacts (published via Releases)
+WinIPChanger.exe
+WinIPChanger_dbg.exe
+*.exe~
+*.test
+*.out
+*.tmp
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

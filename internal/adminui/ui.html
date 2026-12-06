@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WinIPChanger – Profilverwaltung</title>
+<style>
+  :root {
+    --bg: #202020;
+    --bg-elevated: #2A2A2A;
+    --bg-hover: #343434;
+    --bg-active: #2D3A46;
+    --border: #3E3E3E;
+    --divider: #303030;
+    --text-primary: #F5F5F5;
+    --text-secondary: #B4B4B4;
+    --text-muted: #828282;
+    --accent: #0078D4;
+    --accent-light: #4CC2FF;
+    --success: #34D399;
+    --warning: #FBBF24;
+    --danger: #F87171;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  input, select, textarea {
+    user-select: text;
+  }
+
+  body {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top Bar */
+  .topbar {
+    height: 52px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-light);
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-left: 6px;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Layout */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    min-height: 0;
+  }
+
+  /* Left Sidebar */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .sidebar-header {
+    padding: 12px 14px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+  .profile-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .profile-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .profile-card:hover {
+    background: var(--bg-hover);
+  }
+  .profile-card.selected {
+    background: var(--bg-active);
+    border-color: var(--accent);
+  }
+  .color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .profile-card-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .profile-card-title {
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .profile-card-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .profile-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    opacity: 0.55;
+  }
+  .profile-card:hover .profile-card-actions {
+    opacity: 1;
+  }
+  .mini-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .mini-icon-btn:hover {
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+
+  .pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .pill.active {
+    color: var(--success);
+    border-color: var(--success);
+  }
+  .pill.warn {
+    color: var(--warning);
+    border-color: var(--warning);
+  }
+  .pill.alias {
+    color: var(--accent-light);
+    border-color: var(--accent-light);
+  }
+
+  /* Sidebar Footer: Live Adapters & Settings button */
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    background: var(--bg-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .live-adapter-mini {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: var(--bg);
+  }
+  .live-adapter-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Main Content Area */
+  .main-pane {
+    overflow-y: auto;
+    padding: 16px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pane-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .pane-title {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  /* Flat Buttons */
+  .btn {
+    height: 34px;
+    padding: 0 15px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover {
+    background: var(--bg-hover);
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+    background: var(--accent);
+  }
+  .btn-success {
+    background: #10B981;
+    border-color: #10B981;
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .btn-success:hover {
+    filter: brightness(1.08);
+    background: #10B981;
+  }
+  .btn-danger {
+    color: var(--danger);
+    border-color: var(--border);
+  }
+  .btn-danger:hover {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: var(--danger);
+  }
+  .btn-sm {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  /* Form Cards & Grid */
+  .card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 13px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .input, .select {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.12s;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--accent-light);
+  }
+  .input:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Preset Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .chip:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--accent-light);
+  }
+
+  /* Mode Segmented Switch */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    padding: 7px 10px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .seg-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+  .seg-btn.active {
+    background: var(--bg-active);
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .seg-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    display: block;
+  }
+  .seg-desc {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* Color Swatches */
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+  }
+  .swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.1s;
+  }
+  .swatch:hover {
+    transform: scale(1.12);
+  }
+  .swatch.active {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 2px var(--bg-elevated);
+  }
+
+  /* Checkboxes */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-primary);
+  }
+  .check-label input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  /* Extra IPs list */
+  .extra-ip-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  /* Toast / Status Banner */
+  .toast {
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 12.5px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toast.show {
+    display: flex;
+  }
+  .toast.ok {
+    border-color: var(--success);
+  }
+  .toast.err {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .footer-bar {
+    position: sticky;
+    bottom: -16px;
+    background: var(--bg);
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 10px 0 12px;
+    margin-bottom: -12px;
+    z-index: 5;
+  }
+  #configPathHint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .footer-right {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">⇄</div>
+      <div>
+        <span class="brand-title">WinIPChanger</span>
+        <span class="brand-sub" id="adminBadge">Lade Status...</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm" onclick="refreshAll()" title="Netzwerkkarten neu einlesen">↻ Aktualisieren</button>
+      <button class="btn btn-sm" onclick="flushDNS()">✦ DNS-Cache leeren</button>
+      <button class="btn btn-sm" onclick="importProfiles()">⇥ Import (.json)</button>
+      <button class="btn btn-sm" onclick="exportProfiles()">⇤ Export (.json)</button>
+      <button class="btn btn-sm" id="btnSettingsToggle" onclick="showSettingsPane()">⚙ Einstellungen</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Sidebar: Profile List & Live Adapters -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span class="section-label">Netzwerk-Profile</span>
+        <button class="btn btn-primary btn-sm" onclick="startNewProfile()">+ Neues Profil</button>
+      </div>
+
+      <div class="profile-list" id="profileList"></div>
+
+      <div class="sidebar-footer">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="section-label">Aktive Karten</span>
+          <span style="font-size:10.5px; color:var(--text-muted);">Klick = IP kopieren</span>
+        </div>
+        <div id="liveAdaptersBox" style="display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+    </div>
+
+    <!-- Main Right Area -->
+    <div class="main-pane">
+      <div id="toastBar" class="toast">
+        <span id="toastText"></span>
+        <button class="mini-icon-btn" onclick="hideToast()">✕</button>
+      </div>
+
+      <!-- PROFILE EDITOR VIEW -->
+      <div id="editorPane" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title" id="editorHeading">Neues Netzwerk-Profil</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;" id="editorSubheading">
+              Wähle eine Netzwerkkarte und gib IP-Adresse, Subnetzmaske, Gateway und DNS ein.
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;" id="existingActions">
+            <button class="btn btn-sm" onclick="duplicateCurrentProfile()">⧉ Duplizieren</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCurrentProfile()">🗑 Löschen</button>
+          </div>
+        </div>
+
+        <!-- Card 1: Name, Color & Network Adapter -->
+        <div class="card">
+          <div class="grid-2">
+            <div class="field">
+              <label>Profilname</label>
+              <input class="input" id="fName" type="text" placeholder="z. B. Büro Statisch, Kamera-Setup 192.168.0.x" />
+            </div>
+            <div class="field">
+              <label>Farb-Markierung im Menü</label>
+              <div class="swatches" id="colorSwatches"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>
+              <span>Netzwerkkarte (Adapter)</span>
+              <button class="btn btn-sm" type="button" onclick="fillFromSelectedAdapter()">
+                ◎ Aktuelle Werte dieser Karte übernehmen
+              </button>
+            </label>
+            <select class="select" id="fAdapter" onchange="onAdapterSelectChange()"></select>
+          </div>
+
+          <div class="field">
+            <label>Profil-Modus</label>
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-mode="static" onclick="setMode('static')">
+                <span class="seg-title">Statische IP</span>
+                <span class="seg-desc">Ersetzt die IP der Karte</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="alias" onclick="setMode('alias')">
+                <span class="seg-title">Zweit-IP (+Alias)</span>
+                <span class="seg-desc">Behält Internet/Haupt-IP bei</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="dhcp" onclick="setMode('dhcp')">
+                <span class="seg-title">Automatisch (DHCP)</span>
+                <span class="seg-desc">IP & DNS vom Router beziehen</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: IPv4 Configuration -->
+        <div class="card" id="ipConfigCard">
+          <div class="card-title-row">
+            <span class="card-title">IPv4-Konfiguration</span>
+            <span style="font-size:11.5px; color:var(--text-muted);">Tipp: Subnetz akzeptiert auch /24</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>IP-Adresse</label>
+              <input class="input" id="fIP" type="text" placeholder="z. B. 192.168.1.50" oninput="onIPInput()" />
+              <div class="chips" id="gwSuggestBox" style="display:none;"></div>
+            </div>
+
+            <div class="field">
+              <label>Subnetzmaske (Standard vorausgefüllt)</label>
+              <input class="input" id="fMask" type="text" value="255.255.255.0" onblur="normalizeMaskInput(this)" />
+              <div class="chips">
+                <span class="chip" onclick="setMask('255.255.255.0')">/24 · 255.255.255.0</span>
+                <span class="chip" onclick="setMask('255.255.254.0')">/23 · 255.255.254.0</span>
+                <span class="chip" onclick="setMask('255.255.0.0')">/16 · 255.255.0.0</span>
+                <span class="chip" onclick="setMask('255.255.255.128')">/25 · .128</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" id="gwAndDnsSection">
+            <div class="field">
+              <label>Standard-Gateway <span style="color:var(--text-muted); font-weight:400;">(optional bei Direktkabel)</span></label>
+              <input class="input" id="fGateway" type="text" placeholder="z. B. 192.168.1.1" />
+            </div>
+
+            <div class="field">
+              <label>
+                <span>DNS-Modus</span>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--text-primary);">
+                  <input type="checkbox" id="fDNSAuto" onchange="updateDNSFields()" /> DNS automatisch
+                </label>
+              </label>
+              <div class="chips" style="margin-top:6px;">
+                <span class="chip" onclick="applyDNSPreset('gw')">Wie Gateway</span>
+                <span class="chip" onclick="applyDNSPreset('cf')">Cloudflare 1.1.1.1</span>
+                <span class="chip" onclick="applyDNSPreset('google')">Google 8.8.8.8</span>
+                <span class="chip" onclick="applyDNSPreset('quad9')">Quad9 9.9.9.9</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" id="dnsInputsRow">
+            <div class="field">
+              <label>Bevorzugter DNS-Server (DNS 1)</label>
+              <input class="input" id="fDNS1" type="text" placeholder="z. B. 192.168.1.1 oder 1.1.1.1" />
+            </div>
+            <div class="field">
+              <label>Alternativer DNS-Server (DNS 2)</label>
+              <input class="input" id="fDNS2" type="text" placeholder="z. B. 8.8.8.8 (optional)" />
+            </div>
+          </div>
+
+          <!-- Extra Secondary IPs -->
+          <div style="border-top:1px solid var(--divider); padding-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-secondary);">Weitere IP-Adressen für dieses Profil (optional)</span>
+              <button type="button" class="btn btn-sm" onclick="addExtraIPRow('', '255.255.255.0')">+ Weitere IP hinzufügen</button>
+            </div>
+            <div id="extraIPsContainer"></div>
+          </div>
+        </div>
+
+        <!-- Card 3: Switch Options -->
+        <div class="card">
+          <div class="check-row">
+            <label class="check-label">
+              <input type="checkbox" id="fFlushDNS" checked />
+              Nach Aktivierung DNS-Cache leeren
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="fPingGW" checked />
+              Nach Aktivierung Gateway per Ping prüfen
+            </label>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <div style="font-size:11.5px; color:var(--text-muted);" id="configPathHint"></div>
+          <div class="footer-right">
+            <button type="button" class="btn btn-primary" onclick="saveProfile(false)">Profil speichern</button>
+            <button type="button" class="btn btn-success" onclick="saveProfile(true)">✓ Speichern & Sofort aktivieren</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS VIEW -->
+      <div id="settingsPane" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title">Programm-Einstellungen</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+              Design, Windows-Autostart ohne UAC-Abfrage und Standardverhalten anpassen.
+            </div>
+          </div>
+          <button class="btn btn-sm" onclick="hideSettingsPane()">← Zurück zum Profil-Editor</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Erscheinungsbild (Flat Design)</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Farbschema für Tray-Menüs & Fenster</label>
+              <select class="select" id="sThemeMode" onchange="saveAppSettings()">
+                <option value="taskbar">Automatisch an Windows-Taskleiste & Akzentfarbe anpassen</option>
+                <option value="dark">Immer Flat Dunkelgrau (#202020)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">System-Tray & Windows-Autostart</div>
+          <p style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+            Das Programm-Icon wird direkt neben der Windows-Uhr angeheftet, sodass kein extra Klick auf den Überlauf-Pfeil (^) nötig ist. Über die Aufgabenplanung startet es auf Wunsch ohne UAC-Abfrage.
+          </p>
+          <div class="check-row" style="margin-top:4px; flex-direction:column; align-items:flex-start; gap:10px;">
+            <label class="check-label">
+              <input type="checkbox" id="sTrayPinned" onchange="toggleTrayPinSetting(this.checked)" />
+              Icon fix direkt neben der Uhr anzeigen (statt im Überlauf-Menü)
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="sAutostart" onchange="toggleAutostartSetting(this.checked)" />
+              Mit Windows starten (ohne UAC-Abfrage im System-Tray)
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Verhalten beim Profilwechsel</div>
+          <div class="check-row">
+            <label class="check-label">
+              <input type="checkbox" id="sGlobalFlush" onchange="saveAppSettings()" />
+              Standardmäßig DNS-Cache leeren (flushdns)
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="sGlobalPing" onchange="saveAppSettings()" />
+              Standardmäßig Gateway-Erreichbarkeit per Ping testen
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  const COLORS = [
+    "#38BDF8", "#34D399", "#F59E0B", "#A855F7",
+    "#F87171", "#60A5FA", "#2DD4BF", "#FB923C"
+  ];
+  const DEFAULT_MASK = "255.255.255.0";
+
+  let state = {
+    profiles: [],
+    adapters: [],
+    activeIds: {},
+    elevated: false,
+    autostart: false,
+    themeMode: "taskbar",
+    flushDnsOnSwitch: true,
+    pingCheckOnSwitch: true,
+    configPath: "",
+    palette: null
+  };
+
+  let editingId = ""; // "" means creating a new profile
+  let selectedColor = COLORS[0];
+  let currentMode = "static";
+
+  function applyPalette(pal) {
+    if (!pal) return;
+    const r = document.documentElement.style;
+    r.setProperty("--bg", pal.bg);
+    r.setProperty("--bg-elevated", pal.bgElevated);
+    r.setProperty("--bg-hover", pal.bgHover);
+    r.setProperty("--bg-active", pal.bgActive);
+    r.setProperty("--border", pal.border);
+    r.setProperty("--divider", pal.divider);
+    r.setProperty("--text-primary", pal.textPrimary);
+    r.setProperty("--text-secondary", pal.textSecondary);
+    r.setProperty("--text-muted", pal.textMuted);
+    r.setProperty("--accent", pal.accent);
+    r.setProperty("--accent-light", pal.accentLight);
+    r.setProperty("--success", pal.success);
+    r.setProperty("--warning", pal.warning);
+    r.setProperty("--danger", pal.danger);
+  }
+
+  function showToast(msg, ok = true) {
+    const bar = document.getElementById("toastBar");
+    const txt = document.getElementById("toastText");
+    txt.textContent = msg;
+    bar.className = "toast show " + (ok ? "ok" : "err");
+  }
+
+  function hideToast() {
+    document.getElementById("toastBar").className = "toast";
+  }
+
+  function renderSwatches() {
+    const box = document.getElementById("colorSwatches");
+    box.innerHTML = "";
+    COLORS.forEach(c => {
+      const el = document.createElement("div");
+      el.className = "swatch" + (c.toLowerCase() === selectedColor.toLowerCase() ? " active" : "");
+      el.style.background = c;
+      el.onclick = () => {
+        selectedColor = c;
+        renderSwatches();
+      };
+      box.appendChild(el);
+    });
+  }
+
+  async function refreshAll(preserveForm = true) {
+    try {
+      const data = await window.backendGetState();
+      state = data;
+      applyPalette(state.palette);
+
+      const badge = document.getElementById("adminBadge");
+      badge.textContent = state.elevated ? "• Administrator-Modus aktiv" : "• Standard-Modus (fragt bei Wechsel nach Admin)";
+      badge.style.color = state.elevated ? "var(--success)" : "var(--warning)";
+
+      document.getElementById("configPathHint").textContent = "Speicherort: " + state.configPath;
+      document.getElementById("sThemeMode").value = state.themeMode;
+      document.getElementById("sAutostart").checked = !!state.autostart;
+      document.getElementById("sTrayPinned").checked = !!state.trayPinned;
+      document.getElementById("sGlobalFlush").checked = !!state.flushDnsOnSwitch;
+      document.getElementById("sGlobalPing").checked = !!state.pingCheckOnSwitch;
+
+      renderSidebarProfiles();
+      renderLiveAdapters();
+      populateAdapterDropdown(preserveForm ? document.getElementById("fAdapter").value : "");
+    } catch (e) {
+      showToast("Fehler beim Laden: " + e, false);
+    }
+  }
+
+  function renderSidebarProfiles() {
+    const list = document.getElementById("profileList");
+    list.innerHTML = "";
+    if (!state.profiles || state.profiles.length === 0) {
+      list.innerHTML = `<div style="padding:18px 10px; color:var(--text-muted); text-align:center; font-size:12px;">
+        Noch keine Profile angelegt.<br/>Rechts kannst du direkt dein erstes Profil speichern.
+      </div>`;
+      return;
+    }
+
+    state.profiles.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "profile-card" + (p.id === editingId ? " selected" : "");
+      card.onclick = () => loadProfileIntoEditor(p.id);
+
+      const isActive = !!state.activeIds[p.id];
+      let sub = p.adapterName + " • ";
+      if (p.mode === "dhcp") {
+        sub += "Automatisch (DHCP)";
+      } else {
+        sub += p.ipAddress + " (" + p.subnetMask + ")";
+      }
+
+      let badges = "";
+      if (isActive) {
+        badges += `<span class="pill active">Aktiv</span>`;
+      } else if (p.mode === "alias") {
+        badges += `<span class="pill alias">+Alias</span>`;
+      }
+
+      card.innerHTML = `
+        <div class="color-dot" style="background:${p.color || COLORS[0]}"></div>
+        <div class="profile-card-body">
+          <div class="profile-card-title">
+            <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</span>
+            ${badges}
+          </div>
+          <div class="profile-card-sub">${escapeHtml(sub)}</div>
+        </div>
+        <div class="profile-card-actions" onclick="event.stopPropagation()">
+          <button class="mini-icon-btn" title="Nach oben" onclick="moveProfile(${idx}, -1)">▲</button>
+          <button class="mini-icon-btn" title="Nach unten" onclick="moveProfile(${idx}, 1)">▼</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function renderLiveAdapters() {
+    const box = document.getElementById("liveAdaptersBox");
+    box.innerHTML = "";
+    (state.adapters || []).filter(a => !a.isVirtual).forEach(a => {
+      const row = document.createElement("div");
+      row.className = "live-adapter-mini";
+      row.style.cursor = a.primaryIp ? "pointer" : "default";
+      row.onclick = async () => {
+        if (a.primaryIp) {
+          await window.backendCopyText(a.primaryIp);
+          showToast("IP " + a.primaryIp + " in Zwischenablage kopiert");
+        }
+      };
+      const dotCol = a.connected ? "var(--success)" : "var(--text-muted)";
+      const ipTxt = a.primaryIp ? a.primaryIp : "Getrennt";
+      row.innerHTML = `
+        <div class="live-adapter-left">
+          <span class="status-dot" style="background:${dotCol}"></span>
+          <span style="font-weight:600; white-space:nowrap;">${escapeHtml(a.name)}</span>
+        </div>
+        <span style="color:var(--text-secondary); font-family:Consolas,monospace; font-size:11px;">
+          ${escapeHtml(ipTxt)} ${a.dhcpEnabled ? "(DHCP)" : ""}
+        </span>
+      `;
+      box.appendChild(row);
+    });
+  }
+
+  function populateAdapterDropdown(preferredName) {
+    const sel = document.getElementById("fAdapter");
+    const prev = preferredName || sel.value;
+    sel.innerHTML = "";
+
+    (state.adapters || []).forEach(a => {
+      const opt = document.createElement("option");
+      opt.value = a.name;
+      const st = a.connected ? "Verbunden" : "Getrennt";
+      const ip = a.primaryIp ? ` – ${a.primaryIp}` : "";
+      const virt = a.isVirtual ? " [Virtuell]" : "";
+      opt.textContent = `${a.name} (${st}${ip}) — ${a.description}${virt}`;
+      sel.appendChild(opt);
+    });
+
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    } else if (sel.options.length > 0) {
+      sel.selectedIndex = 0;
+    }
+  }
+
+  function startNewProfile(defaultAdapterName = "") {
+    hideSettingsPane();
+    editingId = "";
+    selectedColor = COLORS[(state.profiles ? state.profiles.length : 0) % COLORS.length];
+    renderSwatches();
+
+    document.getElementById("editorHeading").textContent = "Neues Netzwerk-Profil anlegen";
+    document.getElementById("existingActions").classList.add("hidden");
+
+    document.getElementById("fName").value = "";
+    populateAdapterDropdown(defaultAdapterName);
+    setMode("static");
+
+    document.getElementById("fIP").value = "";
+    // Standard subnet mask ALWAYS pre-filled!
+    document.getElementById("fMask").value = DEFAULT_MASK;
+    document.getElementById("fGateway").value = "";
+    document.getElementById("fDNSAuto").checked = false;
+    document.getElementById("fDNS1").value = "";
+    document.getElementById("fDNS2").value = "";
+    document.getElementById("fFlushDNS").checked = !!state.flushDnsOnSwitch;
+    document.getElementById("fPingGW").checked = !!state.pingCheckOnSwitch;
+    document.getElementById("extraIPsContainer").innerHTML = "";
+    document.getElementById("gwSuggestBox").style.display = "none";
+    updateDNSFields();
+    renderSidebarProfiles();
+  }
+
+  function startSnapshotProfile(adapterName = "") {
+    startNewProfile(adapterName);
+    fillFromSelectedAdapter(true);
+  }
+
+  function loadProfileIntoEditor(id) {
+    hideSettingsPane();
+    const p = (state.profiles || []).find(x => x.id === id);
+    if (!p) return;
+
+    editingId = p.id;
+    selectedColor = p.color || COLORS[0];
+    renderSwatches();
+
+    document.getElementById("editorHeading").textContent = "Profil bearbeiten: " + p.name;
+    document.getElementById("existingActions").classList.remove("hidden");
+
+    // Ensure adapter exists in dropdown even if USB adapter is currently unplugged/removed
+    populateAdapterDropdown(p.adapterName);
+    const sel = document.getElementById("fAdapter");
+    if (!Array.from(sel.options).some(o => o.value === p.adapterName) && p.adapterName) {
+      const opt = document.createElement("option");
+      opt.value = p.adapterName;
+      opt.textContent = `${p.adapterName} (aktuell nicht angeschlossen)`;
+      sel.insertBefore(opt, sel.firstChild);
+      sel.value = p.adapterName;
+    }
+
+    document.getElementById("fName").value = p.name || "";
+    setMode(p.mode || "static");
+    document.getElementById("fIP").value = p.ipAddress || "";
+    document.getElementById("fMask").value = p.subnetMask || DEFAULT_MASK;
+    document.getElementById("fGateway").value = p.gateway || "";
+    document.getElementById("fDNSAuto").checked = !!p.dnsAuto;
+    document.getElementById("fDNS1").value = p.dns1 || "";
+    document.getElementById("fDNS2").value = p.dns2 || "";
+    document.getElementById("fFlushDNS").checked = !!p.flushDns;
+    document.getElementById("fPingGW").checked = !!p.pingGateway;
+    updateDNSFields();
+
+    const extraBox = document.getElementById("extraIPsContainer");
+    extraBox.innerHTML = "";
+    (p.extraIps || []).forEach(ex => addExtraIPRow(ex.ipAddress, ex.subnetMask || DEFAULT_MASK));
+
+    document.getElementById("gwSuggestBox").style.display = "none";
+    renderSidebarProfiles();
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll(".seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+    const ipCard = document.getElementById("ipConfigCard");
+    const gwDns = document.getElementById("gwAndDnsSection");
+    const dnsRow = document.getElementById("dnsInputsRow");
+
+    if (mode === "dhcp") {
+      ipCard.classList.add("hidden");
+    } else {
+      ipCard.classList.remove("hidden");
+      if (!document.getElementById("fMask").value.trim()) {
+        document.getElementById("fMask").value = DEFAULT_MASK;
+      }
+      if (mode === "alias") {
+        gwDns.classList.add("hidden");
+        dnsRow.classList.add("hidden");
+      } else {
+        gwDns.classList.remove("hidden");
+        updateDNSFields();
+      }
+    }
+  }
+
+  function updateDNSFields() {
+    if (currentMode === "alias" || currentMode === "dhcp") return;
+    const auto = document.getElementById("fDNSAuto").checked;
+    document.getElementById("fDNS1").disabled = auto;
+    document.getElementById("fDNS2").disabled = auto;
+  }
+
+  function setMask(val) {
+    document.getElementById("fMask").value = val;
+  }
+
+  function cidrToMask(val) {
+    let s = val.trim();
+    if (!s) return DEFAULT_MASK;
+    if (s.startsWith("/")) s = s.slice(1);
+    if (/^\d{1,2}$/.test(s)) {
+      const bits = parseInt(s, 10);
+      if (bits >= 1 && bits <= 32) {
+        const mask = [];
+        let rem = bits;
+        for (let i = 0; i < 4; i++) {
+          const n = Math.min(rem, 8);
+          mask.push(n === 0 ? 0 : (0xFF << (8 - n)) & 0xFF);
+          rem -= n;
+        }
+        return mask.join(".");
+      }
+    }
+    return val.trim();
+  }
+
+  function normalizeMaskInput(el) {
+    el.value = cidrToMask(el.value);
+  }
+
+  function onIPInput() {
+    const ip = document.getElementById("fIP").value.trim();
+    const gwField = document.getElementById("fGateway");
+    const sugBox = document.getElementById("gwSuggestBox");
+    const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (m && !gwField.value.trim() && currentMode === "static") {
+      const base = `${m[1]}.${m[2]}.${m[3]}`;
+      const gw1 = `${base}.1`;
+      const gw254 = `${base}.254`;
+      sugBox.style.display = "flex";
+      sugBox.innerHTML = `
+        <span class="chip" onclick="useSuggestedGW('${gw1}')">GW ${gw1} übernehmen</span>
+        <span class="chip" onclick="useSuggestedGW('${gw254}')">GW ${gw254}</span>
+      `;
+    } else {
+      sugBox.style.display = "none";
+    }
+  }
+
+  function useSuggestedGW(gw) {
+    document.getElementById("fGateway").value = gw;
+    if (!document.getElementById("fDNS1").value.trim() && !document.getElementById("fDNSAuto").checked) {
+      document.getElementById("fDNS1").value = gw;
+    }
+    document.getElementById("gwSuggestBox").style.display = "none";
+  }
+
+  function applyDNSPreset(kind) {
+    document.getElementById("fDNSAuto").checked = false;
+    updateDNSFields();
+    const d1 = document.getElementById("fDNS1");
+    const d2 = document.getElementById("fDNS2");
+    if (kind === "gw") {
+      d1.value = document.getElementById("fGateway").value.trim();
+      d2.value = "1.1.1.1";
+    } else if (kind === "cf") {
+      d1.value = "1.1.1.1";
+      d2.value = "1.0.0.1";
+    } else if (kind === "google") {
+      d1.value = "8.8.8.8";
+      d2.value = "8.8.4.4";
+    } else if (kind === "quad9") {
+      d1.value = "9.9.9.9";
+      d2.value = "149.112.112.112";
+    }
+  }
+
+  function fillFromSelectedAdapter(autoName = false) {
+    const selName = document.getElementById("fAdapter").value;
+    const a = (state.adapters || []).find(x => x.name === selName);
+    if (!a) return;
+
+    setMode("static");
+    document.getElementById("fIP").value = a.primaryIp || "";
+    document.getElementById("fMask").value = a.primaryMask || DEFAULT_MASK;
+    document.getElementById("fGateway").value = a.gateway || "";
+    document.getElementById("fDNSAuto").checked = false;
+    document.getElementById("fDNS1").value = a.dns1 || a.gateway || "";
+    document.getElementById("fDNS2").value = a.dns2 || "";
+    updateDNSFields();
+
+    const extraBox = document.getElementById("extraIPsContainer");
+    extraBox.innerHTML = "";
+    if (a.ips && a.ips.length > 1) {
+      a.ips.slice(1).forEach(ex => addExtraIPRow(ex.ip, ex.subnetMask || DEFAULT_MASK));
+    }
+
+    if (autoName && !document.getElementById("fName").value.trim()) {
+      document.getElementById("fName").value = a.primaryIp
+        ? `${a.name} (${a.primaryIp})`
+        : `${a.name} Profil`;
+    }
+    showToast(`Aktuelle Werte von „${a.name}“ übernommen`);
+  }
+
+  function onAdapterSelectChange() {}
+
+  function addExtraIPRow(ip = "", mask = DEFAULT_MASK) {
+    const container = document.getElementById("extraIPsContainer");
+    const row = document.createElement("div");
+    row.className = "extra-ip-row";
+    row.innerHTML = `
+      <input class="input extra-ip" type="text" placeholder="Zusatz-IP (z. B. 10.0.0.50)" value="${escapeHtml(ip)}" />
+      <input class="input extra-mask" type="text" placeholder="Subnetzmaske" value="${escapeHtml(mask || DEFAULT_MASK)}" onblur="normalizeMaskInput(this)" />
+      <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    container.appendChild(row);
+  }
+
+  function collectProfileFromForm() {
+    const selName = document.getElementById("fAdapter").value;
+    const adapterObj = (state.adapters || []).find(x => x.name === selName);
+    const extras = [];
+    document.querySelectorAll("#extraIPsContainer .extra-ip-row").forEach(r => {
+      const ip = r.querySelector(".extra-ip").value.trim();
+      const mask = cidrToMask(r.querySelector(".extra-mask").value);
+      if (ip) {
+        extras.push({ ipAddress: ip, subnetMask: mask });
+      }
+    });
+
+    return {
+      id: editingId,
+      name: document.getElementById("fName").value.trim(),
+      color: selectedColor,
+      adapterName: selName,
+      adapterDesc: adapterObj ? adapterObj.description : "",
+      mode: currentMode,
+      ipAddress: document.getElementById("fIP").value.trim(),
+      subnetMask: cidrToMask(document.getElementById("fMask").value),
+      gateway: document.getElementById("fGateway").value.trim(),
+      dnsAuto: document.getElementById("fDNSAuto").checked,
+      dns1: document.getElementById("fDNS1").value.trim(),
+      dns2: document.getElementById("fDNS2").value.trim(),
+      extraIps: extras,
+      flushDns: document.getElementById("fFlushDNS").checked,
+      pingGateway: document.getElementById("fPingGW").checked
+    };
+  }
+
+  async function saveProfile(activateNow) {
+    try {
+      const payload = collectProfileFromForm();
+      const saved = await window.backendSaveProfile(payload);
+      editingId = saved.id;
+      await refreshAll(true);
+      loadProfileIntoEditor(saved.id);
+
+      if (activateNow) {
+        showToast(`Aktiviere „${saved.name}“...`, true);
+        const res = await window.backendApplyProfile(saved.id);
+        await refreshAll(true);
+        showToast(res.message, res.success);
+      } else {
+        showToast(`Profil „${saved.name}“ gespeichert`);
+      }
+    } catch (e) {
+      showToast(String(e), false);
+    }
+  }
+
+  async function duplicateCurrentProfile() {
+    if (!editingId) return;
+    const payload = collectProfileFromForm();
+    payload.id = "";
+    payload.name = payload.name + " (Kopie)";
+    try {
+      const saved = await window.backendSaveProfile(payload);
+      await refreshAll(true);
+      loadProfileIntoEditor(saved.id);
+      showToast("Profil dupliziert");
+    } catch (e) {
+      showToast(String(e), false);
+    }
+  }
+
+  async function deleteCurrentProfile() {
+    if (!editingId) return;
+    const p = (state.profiles || []).find(x => x.id === editingId);
+    if (!p) return;
+    const ok = await window.backendConfirmDelete(p.name);
+    if (!ok) return;
+    await window.backendDeleteProfile(editingId);
+    await refreshAll(false);
+    if (state.profiles && state.profiles.length > 0) {
+      loadProfileIntoEditor(state.profiles[0].id);
+    } else {
+      startNewProfile();
+    }
+    showToast(`Profil „${p.name}“ gelöscht`);
+  }
+
+  async function moveProfile(idx, delta) {
+    const arr = (state.profiles || []).map(p => p.id);
+    const target = idx + delta;
+    if (target < 0 || target >= arr.length) return;
+    const tmp = arr[idx];
+    arr[idx] = arr[target];
+    arr[target] = tmp;
+    await window.backendReorderProfiles(arr);
+    await refreshAll(true);
+  }
+
+  function showSettingsPane() {
+    document.getElementById("editorPane").classList.add("hidden");
+    document.getElementById("settingsPane").classList.remove("hidden");
+  }
+
+  function hideSettingsPane() {
+    document.getElementById("settingsPane").classList.add("hidden");
+    document.getElementById("editorPane").classList.remove("hidden");
+  }
+
+  async function saveAppSettings() {
+    const mode = document.getElementById("sThemeMode").value;
+    const fl = document.getElementById("sGlobalFlush").checked;
+    const pg = document.getElementById("sGlobalPing").checked;
+    await window.backendUpdateSettings(mode, fl, pg);
+    await refreshAll(true);
+    showToast("Einstellungen gespeichert");
+  }
+
+  async function toggleAutostartSetting(enable) {
+    try {
+      await window.backendSetAutostart(enable);
+      await refreshAll(true);
+      showToast(enable ? "Autostart (ohne UAC) in Aufgabenplanung aktiviert" : "Autostart deaktiviert");
+    } catch (e) {
+      await refreshAll(true);
+      showToast("Autostart konnte nicht geändert werden: " + e, false);
+    }
+  }
+
+  async function toggleTrayPinSetting(enable) {
+    await window.backendSetTrayPinned(enable);
+    await refreshAll(true);
+    showToast(enable ? "Icon neben der Uhr fixiert" : "Icon wieder im Überlauf-Bereich");
+  }
+
+  async function flushDNS() {
+    await window.backendFlushDNS();
+    showToast("Windows DNS-Cache wurde geleert");
+  }
+
+  async function importProfiles() {
+    try {
+      const count = await window.backendImportProfiles();
+      if (count > 0) {
+        await refreshAll(false);
+        if (state.profiles.length > 0) {
+          loadProfileIntoEditor(state.profiles[0].id);
+        }
+        showToast(`${count} Profile importiert`);
+      }
+    } catch (e) {
+      showToast("Import-Fehler: " + e, false);
+    }
+  }
+
+  async function exportProfiles() {
+    try {
+      const ok = await window.backendExportProfiles();
+      if (ok) showToast("Profile erfolgreich als JSON exportiert");
+    } catch (e) {
+      showToast("Export-Fehler: " + e, false);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Called from Go when user opens Admin UI with a specific navigation target
+  window.handleNavigation = async function(nav) {
+    await refreshAll(false);
+    if (!nav || nav.View === "new") {
+      startNewProfile(nav ? nav.AdapterName : "");
+    } else if (nav.View === "snapshot") {
+      startSnapshotProfile(nav.AdapterName || "");
+    } else if (nav.View === "edit" && nav.ProfileID) {
+      loadProfileIntoEditor(nav.ProfileID);
+    } else {
+      if (state.profiles && state.profiles.length > 0) {
+        loadProfileIntoEditor(state.profiles[0].id);
+      } else {
+        startNewProfile();
+      }
+    }
+  };
+
+  window.handleNavigationAndReveal = async function(nav) {
+    try {
+      await window.handleNavigation(nav);
+    } finally {
+      setTimeout(() => {
+        if (window.backendShowWindowNow) {
+          window.backendShowWindowNow();
+        }
+      }, 15);
+    }
+  };
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    renderSwatches();
+    await refreshAll(false);
+    const initNav = await window.backendGetInitialNav();
+    await window.handleNavigation(initNav);
+    if (window.backendMarkDOMReady) {
+      await window.backendMarkDOMReady();
+    }
+  });
+</script>
+</body>
+</html>
